@@ -8,9 +8,15 @@ from pathlib import Path
 
 log = logging.getLogger("astrorainprotect")
 
+# Once-per-container-lifetime markers live here because /tmp is the one place that is empty
+# after every container start. They are empty flag files that are only touched and tested for
+# existence, in a container with a single non-root user, so a planted file can at worst
+# suppress the DEBUG=2 test send or the "failed to start" notification, never a rain alert.
+MARKER_DIR = "/tmp"  # noqa: S108
+
 
 class State:
-    def __init__(self, state_dir: Path | str, tmp_dir: Path | str = "/tmp") -> None:
+    def __init__(self, state_dir: Path | str, tmp_dir: Path | str = MARKER_DIR) -> None:
         self._dir = Path(state_dir)
         self._latch = self._dir / "alerted"
         self._heartbeat = self._dir / "heartbeat"

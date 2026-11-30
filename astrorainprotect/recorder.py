@@ -65,11 +65,13 @@ class Recorder:
         log.info("recording to %s", self.path)
 
     def _add(self, frames: Iterable[Frame]) -> None:
-        assert self.path is not None
+        path = self.path
+        if path is None:   # never: every caller starts a recording first
+            return
         for f in frames:
             name = f.filename()
             if name not in self._seen:
-                f.save(self.path / name)
+                f.save(path / name)
                 self._seen.add(name)
 
     def _prune(self) -> None:

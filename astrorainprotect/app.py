@@ -27,7 +27,7 @@ from astrorainprotect.pirate import PirateError, PirateSource
 from astrorainprotect.recorder import Recorder
 from astrorainprotect.scope import parse_hosts, probe_hosts
 from astrorainprotect.snapshot import render
-from astrorainprotect.state import State
+from astrorainprotect.state import MARKER_DIR, State
 
 log = logging.getLogger("astrorainprotect")
 
@@ -322,7 +322,8 @@ def _pirate_recovered(app: App) -> None:
         log.error("ntfy: Pirate Weather announcement failed; will retry")
 
 
-def notify_startup_failure(env: Mapping[str, str], reason: str, tmp_dir: Path | str = "/tmp",
+def notify_startup_failure(env: Mapping[str, str], reason: str,
+                           tmp_dir: Path | str = MARKER_DIR,
                            client: httpx.Client | None = None) -> bool:
     """Issue #26: tell the phone once per container lifetime that startup failed."""
     url = (env.get("NTFY_URL") or "").strip()
@@ -593,7 +594,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg = load_config(os.environ)
     except ConfigError as exc:
         print(f"config error: {exc}", file=sys.stderr)
-        notify_startup_failure(os.environ, f"Config error: {exc}.", "/tmp")
+        notify_startup_failure(os.environ, f"Config error: {exc}.", MARKER_DIR)
         return 2
     _setup_logging(cfg.debug)
     log.info("astrorainprotect starting\n%s", describe(cfg))
@@ -609,7 +610,7 @@ def main(argv: list[str] | None = None) -> int:
         reason = (f"STATE_DIR {cfg.state_dir} is not writable ({exc}). The container runs as "
                   f"uid 1000; create the directory and chown 1000:1000 it.")
         print(reason, file=sys.stderr)
-        notify_startup_failure(os.environ, reason, "/tmp")
+        notify_startup_failure(os.environ, reason, MARKER_DIR)
         return 3
     app = build_app(cfg)
     app.state.clear_test_marker()

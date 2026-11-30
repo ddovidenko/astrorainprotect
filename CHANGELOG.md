@@ -27,6 +27,10 @@ Keep a Changelog; versions follow SemVer.
   on 44 polls, 37 of them a decaying echo with no clear shift (#47).
 
 ### Changed
+- Ruff's security rules (`S`, the bandit set) run in CI and locally. The existing
+  findings (the `/tmp` marker directory, the S3 listing XML parse) are annotated in place with
+  the reason each is safe, and an S3 listing that declares a DTD is now refused as a listing
+  error; tests are exempt from the assert, fake-token and literal-path rules.
 - The image carries OCI source/description/licence labels, so the GHCR package page links to
   this repo and shows the README; the README gains a prebuilt-image quick start.
 - `DIRECTION_FILTER=1` no longer drops the radar trigger for echoes moving away: the first

@@ -46,11 +46,24 @@ def day_prefixes(product: str, now: datetime) -> list[str]:
     return [f"CONUS/{path}/{d:%Y%m%d}/" for d in days]
 
 
-def parse_listing(xml_text: str) -> list[str]:
+def _parse_xml(xml_text: str) -> ET.Element:
+    """Parse an S3 listing, refusing anything that declares a DTD.
+
+    Entities can only be declared inside a DOCTYPE and an S3 listing never has one, so
+    refusing it rules out entity-expansion attacks whatever expat version is underneath.
+    ElementTree never fetches external entities. That is what defusedxml would do, without
+    the dependency; ruff cannot see the guard, hence the noqa.
+    """
+    if "<!DOCTYPE" in xml_text or "<!ENTITY" in xml_text:
+        raise MrmsError("S3 listing declares a DTD; refusing to parse it", kind="listing")
     try:
-        root = ET.fromstring(xml_text)
+        return ET.fromstring(xml_text)  # noqa: S314
     except ET.ParseError as exc:
         raise MrmsError(f"S3 listing returned unparseable XML: {exc}", kind="listing") from exc
+
+
+def parse_listing(xml_text: str) -> list[str]:
+    root = _parse_xml(xml_text)
     return [el.text for el in root.iter(f"{_S3_NS}Key") if el.text]
 
 
@@ -73,7 +86,7 @@ MAX_LISTING_PAGES = 10  # 10 000 keys; a day of one product is ~720
 
 
 def _continuation_token(xml_text: str) -> str | None:
-    root = ET.fromstring(xml_text)
+    root = _parse_xml(xml_text)
     truncated = root.findtext(f"{_S3_NS}IsTruncated")
     if truncated != "true":
         return None

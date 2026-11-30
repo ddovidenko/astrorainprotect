@@ -13,6 +13,7 @@ from astrorainprotect.mrms import (
     GridMeta,
     MrmsError,
     RadarSource,
+    _continuation_token,
     day_prefixes,
     decode_grib,
     fetch_grib,
@@ -60,6 +61,25 @@ def test_parse_listing_empty():
     xml = ('<?xml version="1.0"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
            '<KeyCount>0</KeyCount></ListBucketResult>')
     assert parse_listing(xml) == []
+
+
+BILLION_LAUGHS = (
+    '<?xml version="1.0"?>'
+    '<!DOCTYPE ListBucketResult [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;">]>'
+    '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+    "<Contents><Key>&b;</Key></Contents></ListBucketResult>"
+)
+
+
+def test_parse_listing_refuses_a_dtd():
+    with pytest.raises(MrmsError, match="DTD") as info:
+        parse_listing(BILLION_LAUGHS)
+    assert info.value.kind == "listing"
+
+
+def test_continuation_token_refuses_a_dtd():
+    with pytest.raises(MrmsError, match="DTD"):
+        _continuation_token(BILLION_LAUGHS)
 
 
 def test_parse_listing_invalid_xml_raises_mrms_error():
